@@ -1,7 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, PackageSearch, PlusCircle, QrCode, LogOut } from 'lucide-react';
-import { supabase } from '../lib/supabaseClient';
+import { LayoutDashboard, PackageSearch, PlusCircle, QrCode } from 'lucide-react';
 
 export const Sidebar: React.FC = () => {
   const navItems = [
@@ -30,16 +29,6 @@ export const Sidebar: React.FC = () => {
           </NavLink>
         ))}
       </nav>
-      <div className="sidebar-divider" />
-      <div className="sidebar-footer">
-        <button 
-          className="btn btn-secondary w-full" 
-          style={{ justifyContent: 'center' }}
-          onClick={() => supabase.auth.signOut()}
-        >
-          <LogOut size={16} /> <span>Logout</span>
-        </button>
-      </div>
     </aside>
   );
 };
