@@ -179,12 +179,6 @@ button {
   to { opacity: 1; }
 }
 
-@keyframes buttonPress {
-  0% { transform: translateY(0); }
-  50% { transform: translateY(1px); }
-  100% { transform: translateY(0); }
-}
-
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
@@ -280,6 +274,20 @@ button {
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
 }
 
+.sidebar-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  margin: 0.25rem 0.6rem;
+}
+
+.sidebar-footer {
+  padding: 0.6rem;
+  border-top: 1px solid rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+}
+
 
 /* ── Main Content ── */
 .main-content {
@@ -312,6 +320,28 @@ button {
   font-weight: 600;
   color: var(--text-secondary);
   letter-spacing: 0.01em;
+}
+
+.top-header .user-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.user-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(180deg, #f0f0ee, #d8d5d0);
+  border: 1px solid var(--border-medium);
+  box-shadow: var(--bevel-highlight), var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
 }
 
 .page-content {
@@ -757,12 +787,6 @@ tbody tr:nth-child(even):hover td {
   border-color: rgba(220, 38, 38, 0.12);
 }
 
-.stat-icon.icon-cyan {
-  background: var(--info-bg);
-  color: var(--info);
-  border-color: rgba(2, 132, 199, 0.15);
-}
-
 .stat-content h3 {
   font-size: 0.72rem;
   color: var(--text-secondary);
@@ -925,6 +949,171 @@ tbody tr:nth-child(even):hover td {
 
 
 /* =====================================================
+   SUPABASE CONNECTION STATUS
+   ===================================================== */
+
+.db-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--border-medium);
+  box-shadow: var(--bevel-highlight), var(--shadow-sm);
+}
+
+.db-status-connected {
+  background: var(--success-bg);
+  color: var(--success-text);
+  border-color: rgba(34, 164, 75, 0.35);
+}
+
+.db-status-checking {
+  background: linear-gradient(180deg, #f3f4f6 0%, #e5e7eb 100%);
+  color: var(--text-secondary);
+}
+
+.db-status-unconfigured,
+.db-status-missing_schema {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border-color: rgba(230, 168, 23, 0.4);
+}
+
+.db-status-error {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+.supabase-alert {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border: 1px solid rgba(230, 168, 23, 0.45);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1.15rem;
+  box-shadow: var(--bevel-highlight), var(--shadow-sm);
+  font-size: 0.875rem;
+}
+
+.supabase-alert-hint {
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  opacity: 0.9;
+}
+
+.supabase-alert code {
+  background: rgba(0, 0, 0, 0.08);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.78rem;
+}
+
+
+/* =====================================================
+   AUTH PAGE — Premium Entry Gate
+   ===================================================== */
+
+.auth-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  background-image:
+    url("data:image/svg+xml,%3Csvg width='6' height='6' viewBox='0 0 6 6' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='6' height='6' fill='%23e8e4df'/%3E%3Cpath d='M0 6L6 0ZM7 5L5 7ZM-1 1L1 -1Z' stroke='%23ddd8d2' stroke-width='0.5'/%3E%3C/svg%3E");
+  padding: 2rem;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  animation: fadeInUp 0.5s var(--ease-smooth);
+}
+
+.auth-branding {
+  text-align: center;
+  margin-bottom: 1.75rem;
+}
+
+.auth-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--accent-top), var(--accent-bottom));
+  border: 1px solid var(--accent-border);
+  box-shadow:
+    var(--bevel-highlight-soft),
+    0 4px 12px rgba(37, 99, 235, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 0.85rem;
+  color: #fff;
+}
+
+.auth-branding h1 {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+  text-shadow: var(--text-emboss);
+}
+
+.auth-branding p {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.auth-form-card {
+  background: var(--bg-surface-raised);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-medium);
+  border-bottom-width: 2px;
+  border-bottom-color: rgba(0, 0, 0, 0.18);
+  padding: 1.75rem;
+  box-shadow:
+    var(--bevel-highlight),
+    var(--shadow-lg);
+}
+
+.auth-form-card h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 1.25rem;
+  text-align: center;
+  color: var(--text-primary);
+  text-shadow: var(--text-emboss);
+}
+
+.auth-hint {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  margin-top: 0.35rem;
+}
+
+.auth-toggle {
+  text-align: center;
+  margin-top: 1.25rem;
+}
+
+.auth-toggle button {
+  font-size: 0.82rem;
+  color: var(--accent);
+  font-weight: 600;
+  transition: color var(--transition-smooth);
+  text-shadow: none;
+}
+
+.auth-toggle button:hover {
+  color: var(--accent-top);
+}
+
+
+/* =====================================================
    RESPONSIVE
    ===================================================== */
 
@@ -935,7 +1124,8 @@ tbody tr:nth-child(even):hover td {
   }
 
   .sidebar-header span,
-  .nav-item span {
+  .nav-item span,
+  .sidebar-footer span {
     display: none;
   }
 
@@ -951,6 +1141,10 @@ tbody tr:nth-child(even):hover td {
 
   .main-content {
     margin-left: 64px;
+  }
+
+  .top-header {
+    padding: 0 1rem;
   }
 
   .page-content {

@@ -24,10 +24,10 @@ export const ScanQR: React.FC = () => {
       // Extract QR ID
       // It might be a full URL (e.g., http://localhost:5173/product/INV-2026-123456)
       // or just the ID itself (INV-2026-123456)
-      let qrId = decodedText;
-      if (decodedText.includes('/product/')) {
-        const parts = decodedText.split('/product/');
-        qrId = parts[parts.length - 1];
+      let qrId = decodedText.trim();
+      if (qrId.includes('/product/')) {
+        const parts = qrId.split('/product/');
+        qrId = parts[parts.length - 1].split(/[?#]/)[0].replace(/\/+$/, '');
       }
       
       toast.success('QR Code scanned successfully!');

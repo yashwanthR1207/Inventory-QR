@@ -1,8 +1,17 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, PackageSearch, PlusCircle, QrCode } from 'lucide-react';
+import {
+  LayoutDashboard,
+  LogOut,
+  PackageSearch,
+  PlusCircle,
+  QrCode,
+} from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
 
 export const Sidebar: React.FC = () => {
+  const { signOut } = useAuth();
+
   const navItems = [
     { to: '/', icon: <LayoutDashboard size={20} />, label: 'Dashboard' },
     { to: '/inventory', icon: <PackageSearch size={20} />, label: 'Inventory' },
@@ -29,6 +38,17 @@ export const Sidebar: React.FC = () => {
           </NavLink>
         ))}
       </nav>
+      <div className="sidebar-divider" />
+      <div className="sidebar-footer">
+        <button
+          type="button"
+          className="btn btn-secondary w-full"
+          style={{ justifyContent: 'center' }}
+          onClick={signOut}
+        >
+          <LogOut size={16} /> <span>Logout</span>
+        </button>
+      </div>
     </aside>
   );
 };

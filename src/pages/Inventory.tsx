@@ -1,60 +1,70 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../lib/supabaseClient';
+import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+import { formatSupabaseError, sortProductsFefo } from '../lib/inventoryUtils';
 import type { Product } from '../types/database.types';
 import { format } from 'date-fns';
 import { Search, Filter, Eye } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export const Inventory: React.FC = () => {
   const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('ALL');
 
-  useEffect(() => {
-    fetchProducts();
-  }, []);
-
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async (showSpinner = true) => {
     try {
-      setLoading(true);
-      const { data, error } = await supabase
-        .from('products')
-        .select('*');
-        // FEFO Ordering logic: Sort by expiry date ASC, then purchase date ASC
-        // We'll sort in memory to show how FEFO prioritize works
-      if (error) throw error;
-      
-      const sortedData = (data || []).sort((a, b) => {
-        if (a.expiry_date && b.expiry_date) {
-          return new Date(a.expiry_date).getTime() - new Date(b.expiry_date).getTime();
-        }
-        if (a.expiry_date) return -1;
-        if (b.expiry_date) return 1;
-        
-        // Fallback to FIFO (purchase date or created_at)
-        const dateA = a.purchase_date ? new Date(a.purchase_date).getTime() : new Date(a.created_at).getTime();
-        const dateB = b.purchase_date ? new Date(b.purchase_date).getTime() : new Date(b.created_at).getTime();
-        return dateA - dateB;
-      });
+      if (showSpinner) setLoading(true);
+      setErrorMessage(null);
 
-      setProducts(sortedData);
+      const { data, error } = await supabase.from('products').select('*');
+      if (error) throw error;
+
+      setProducts(sortProductsFefo(data || []));
     } catch (error) {
+      const msg = formatSupabaseError(error, 'Failed to fetch inventory from Supabase.');
       console.error('Error fetching inventory:', error);
+      setErrorMessage(msg);
+      if (showSpinner) toast.error(msg);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const filteredProducts = products.filter(p => {
-    const matchesSearch = (p.product_name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-                          (p.qr_id?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-                          (p.sku?.toLowerCase() || '').includes(searchTerm.toLowerCase());
-                          
+  useEffect(() => {
+    fetchProducts(true);
+
+    if (!isSupabaseConfigured) return;
+
+    const channel = supabase
+      .channel('inventory-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'products' },
+        () => {
+          fetchProducts(false);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [fetchProducts]);
+
+  const filteredProducts = products.filter((p) => {
+    const query = searchTerm.toLowerCase();
+    const matchesSearch =
+      (p.product_name?.toLowerCase() || '').includes(query) ||
+      (p.qr_id?.toLowerCase() || '').includes(query) ||
+      (p.sku?.toLowerCase() || '').includes(query);
+
     const matchesStatus = filterStatus === 'ALL' || p.status === filterStatus;
-    
+
     return matchesSearch && matchesStatus;
   });
 
@@ -64,22 +74,36 @@ export const Inventory: React.FC = () => {
         <h1>Inventory Management (FEFO Priority)</h1>
       </div>
 
+      {errorMessage && (
+        <div className="card mb-4" style={{ borderColor: 'rgba(220, 38, 38, 0.35)' }}>
+          <p className="text-danger font-medium">{errorMessage}</p>
+        </div>
+      )}
+
       <div className="card">
         <div className="flex gap-4 mb-4">
           <div className="flex-1 form-group mb-0 relative">
-            <Search className="absolute" style={{ top: '10px', left: '10px', color: 'var(--text-secondary)' }} size={18} />
-            <input 
-              type="text" 
-              className="form-control" 
-              placeholder="Search by Product Name, QR ID, SKU..." 
+            <Search
+              className="absolute"
+              style={{ top: '10px', left: '10px', color: 'var(--text-secondary)' }}
+              size={18}
+            />
+            <input
+              type="text"
+              className="form-control"
+              placeholder="Search by Product Name, QR ID, SKU..."
               style={{ paddingLeft: '2.5rem' }}
               value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
+              onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           <div className="form-group mb-0 flex items-center gap-2">
             <Filter size={18} className="text-secondary" />
-            <select className="form-control" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+            <select
+              className="form-control"
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+            >
               <option value="ALL">All Statuses</option>
               <option value="ACTIVE">Active</option>
               <option value="LOW_STOCK">Low Stock</option>
@@ -109,18 +133,38 @@ export const Inventory: React.FC = () => {
               </thead>
               <tbody>
                 {filteredProducts.length === 0 ? (
-                  <tr><td colSpan={8} className="text-center">No products found.</td></tr>
+                  <tr>
+                    <td colSpan={8} className="text-center">
+                      No products found.
+                    </td>
+                  </tr>
                 ) : (
                   filteredProducts.map((product, index) => (
-                    <tr key={product.id} style={index === 0 ? { backgroundColor: 'var(--info-bg)' } : {}}>
-                      <td><strong>{product.qr_id}</strong></td>
+                    <tr
+                      key={product.id}
+                      style={index === 0 ? { backgroundColor: 'var(--info-bg)' } : {}}
+                    >
+                      <td>
+                        <strong>{product.qr_id}</strong>
+                      </td>
                       <td>
                         {product.product_name}
-                        {index === 0 && filterStatus === 'ALL' && <span className="badge badge-active ml-2" style={{ marginLeft: '0.5rem', fontSize: '10px' }}>PRIORITY</span>}
+                        {index === 0 && filterStatus === 'ALL' && (
+                          <span
+                            className="badge badge-active ml-2"
+                            style={{ marginLeft: '0.5rem', fontSize: '10px' }}
+                          >
+                            PRIORITY
+                          </span>
+                        )}
                       </td>
                       <td>{product.batch_number || '-'}</td>
                       <td>{product.quantity}</td>
-                      <td>{product.expiry_date ? format(new Date(product.expiry_date), 'MMM d, yyyy') : '-'}</td>
+                      <td>
+                        {product.expiry_date
+                          ? format(new Date(product.expiry_date), 'MMM d, yyyy')
+                          : '-'}
+                      </td>
                       <td>{product.shelf_no || '-'}</td>
                       <td>
                         <span className={`badge badge-${product.status.toLowerCase()}`}>
@@ -128,7 +172,11 @@ export const Inventory: React.FC = () => {
                         </span>
                       </td>
                       <td>
-                        <button className="btn btn-secondary" style={{ padding: '0.25rem 0.5rem' }} onClick={() => navigate(`/product/${product.qr_id}`)}>
+                        <button
+                          className="btn btn-secondary"
+                          style={{ padding: '0.25rem 0.5rem' }}
+                          onClick={() => navigate(`/product/${product.qr_id}`)}
+                        >
                           <Eye size={16} />
                         </button>
                       </td>
