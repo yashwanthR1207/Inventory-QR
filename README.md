@@ -1,74 +1,111 @@
-# StockQR — QR-Based Inventory Management
+# StockQR — QR-Based Inventory Management System
 
-StockQR is a React + TypeScript + Vite inventory management web application backed by **Supabase** (PostgreSQL, Auth, and Realtime), featuring QR code generation, camera QR scanning, FEFO (First Expired, First Out) prioritization, and stock transaction history.
+StockQR is a React JS + Vite inventory management web application backed by **Supabase** (PostgreSQL, Auth, and Realtime), featuring QR code generation, camera QR scanning, FEFO (First Expired, First Out) prioritization, and stock transaction history.
 
-## Folder Structure
+## Features
+- **Live Inventory Dashboard**: Real-time stock metrics, expiry alerts, and recent transactions.
+- **FEFO Prioritization**: Automatically prioritizes batches expiring soonest.
+- **QR Registration & Scanning**: Generate downloadable product QR labels and scan them with the camera.
+- **Stock Lifecycle Actions**: Record stock-in, shelf shifts, edits, and sales with transaction history.
+- **Uno Q AI Assistant**: Large, movable 3D clay-style floating mascot chatbot connected to an Arduino UNO Q Edge AI board (Ollama / `llama.cpp` / App Lab API) with live Supabase inventory context and smart offline fallback.
+
+## Project Structure
+- `backend/`: Node.js server entrypoint, Uno Q AI proxy (`/api/chat`, `/api/unoq/status`, `/api/unoq/config`), static serving, and health checks.
+- `frontend/`: React JS + Vite web application.
+- `database/`: SQL schema, indexes, RLS policies, and Realtime setup for Supabase.
+- `uno-q/`: Python Edge AI bridge script (`edge_ai_server.py`) for running on the Arduino UNO Q board.
 
 ```text
-├── public/
-│   └── favicon.svg             # Application favicon
-├── supabase/
-│   └── schema.sql              # Idempotent PostgreSQL schema, RLS policies & Realtime setup
-├── src/
-│   ├── components/
-│   │   ├── layout/
-│   │   │   ├── Layout.tsx      # App shell, header, user badge, Supabase status
-│   │   │   └── Sidebar.tsx     # Primary navigation & logout action
-│   │   └── supabase/
-│   │       └── SupabaseStatusBanner.tsx
-│   ├── context/
-│   │   └── AuthContext.tsx     # Supabase Auth session provider
-│   ├── hooks/
-│   │   └── useAuth.ts          # Auth context & useAuth hook
-│   ├── lib/
-│   │   ├── inventoryUtils.ts   # FEFO sorting, status calculation, error formatting
-│   │   └── supabaseClient.ts   # Typed Supabase client & connection health check
-│   ├── pages/
-│   │   ├── Auth.tsx            # Employee ID / Email login & signup page
-│   │   ├── Dashboard.tsx       # Live KPIs & recent transactions
-│   │   ├── Inventory.tsx       # Searchable FEFO-sorted product table
-│   │   ├── ProductCreate.tsx   # Product registration & QR code generator
-│   │   ├── ProductDetail.tsx   # Stock-in, shift, sale, edit & history
-│   │   └── ScanQR.tsx          # Camera-based QR scanner
-│   ├── styles/
-│   │   └── index.css           # Application theme & component styles
-│   ├── types/
-│   │   └── database.types.ts   # Supabase Database & table TypeScript types
-│   ├── App.tsx                 # Route definitions & auth gate
-│   └── main.tsx                # Application entry point
-├── .env                        # Local Supabase credentials (gitignored)
-├── .env.example                # Required Vite environment variables
-├── .oxlintrc.json              # Oxlint configuration
-├── index.html
-├── package.json
-├── tsconfig.json
-├── tsconfig.app.json
-├── tsconfig.node.json
-├── vercel.json                 # SPA rewrite rules for deployment
-└── vite.config.ts              # Vite configuration
+├── backend/
+│   ├── services/
+│   │   └── unoqService.js              # Arduino UNO Q Edge AI client, health check & fallback
+│   ├── .env.example                    # Backend & Uno Q AI environment variables template
+│   ├── index.js                        # Node.js API, static & health check server
+│   └── package.json                    # Backend package configuration
+├── database/
+│   └── schema.sql                      # Supabase PostgreSQL schema, RLS & Realtime setup
+├── uno-q/
+│   ├── README.md                       # Arduino UNO Q board setup instructions
+│   └── edge_ai_server.py               # Python Edge AI server for Arduino UNO Q Linux MPU
+├── frontend/
+│   ├── public/
+│   │   └── favicon.svg                 # Application favicon
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── chatbot/
+│   │   │   │   ├── UnoQChatbot.jsx     # Movable clay mascot chat widget & board settings
+│   │   │   │   └── UnoQMascot.jsx      # Animated 3D claymorphic cloud mascot SVG
+│   │   │   ├── common/
+│   │   │   │   └── SupabaseStatusBanner.jsx
+│   │   │   └── layout/
+│   │   │       ├── Layout.jsx          # App shell, header user badge, slide control
+│   │   │       └── Sidebar.jsx         # Collapsible navigation & logout action
+│   │   ├── context/
+│   │   │   └── AuthContext.jsx         # Supabase Auth session provider
+│   │   ├── hooks/
+│   │   │   └── useAuth.js              # Auth context & useAuth hook
+│   │   ├── pages/
+│   │   │   ├── auth/
+│   │   │   │   └── Auth.jsx            # Employee ID / Email login & signup page
+│   │   │   ├── dashboard/
+│   │   │   │   └── Dashboard.jsx       # Live KPIs & recent transactions
+│   │   │   ├── inventory/
+│   │   │   │   ├── Inventory.jsx       # Searchable FEFO-sorted product table
+│   │   │   │   ├── ProductCreate.jsx   # Product registration & QR code generator
+│   │   │   │   └── ProductDetail.jsx   # Stock-in, shift, sale, edit & history
+│   │   │   └── qr/
+│   │   │       └── ScanQR.jsx          # Camera-based QR scanner
+│   │   ├── routes/
+│   │   │   └── AppRoutes.jsx           # Route definitions & auth gate
+│   │   ├── services/
+│   │   │   ├── supabaseClient.js       # Supabase client & connection health check
+│   │   │   └── unoQAssistant.js        # Live inventory snapshot & Uno Q AI client
+│   │   ├── styles/
+│   │   │   └── index.css               # Hand-coded B&W UI & mascot styles
+│   │   ├── utils/
+│   │   │   └── inventoryUtils.js       # FEFO sorting, status calculation, error formatting
+│   │   ├── App.jsx                     # Root providers & router shell
+│   │   └── main.jsx                    # Application entry point
+│   ├── .env                            # Local Supabase credentials (gitignored)
+│   ├── .env.example                    # Required Vite environment variables
+│   ├── .oxlintrc.json                  # Oxlint configuration
+│   ├── index.html
+│   ├── jsconfig.json                   # JS/JSX editor configuration
+│   ├── package.json
+│   └── vite.config.js                  # Vite configuration & /api dev proxy
+├── .gitignore
+├── package.json                        # Root workspace scripts
+├── README.md
+└── vercel.json                         # Root Vercel build & SPA rewrite config
 ```
 
-## Setup
+## Setup Instructions
 
-1. **Install dependencies**
-   ```bash
-   npm install
-   ```
+### 1. Database (Supabase)
+- Create a project on [Supabase](https://supabase.com/).
+- Open the **SQL Editor** and run `database/schema.sql`.
+- Note your `SUPABASE_URL` and `SUPABASE_ANON_KEY` from **Project Settings -> API**.
+- For Employee ID logins (e.g., `EMP123` mapped to `emp123@company.internal`), disable **Confirm email** in **Authentication -> Providers -> Email**.
 
-2. **Configure Supabase environment variables**
-   Copy `.env.example` to `.env` in the project root (already gitignored) and set your project credentials:
-   ```env
-   VITE_SUPABASE_URL=https://your-project-id.supabase.co
-   VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
-   ```
+### 2. Frontend Setup
+- Navigate to `frontend/` (or run commands from the project root).
+- Copy `frontend/.env.example` to `frontend/.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+- Run:
+  ```bash
+  npm run install-all
+  npm run dev
+  ```
 
-3. **Initialize the Supabase database**
-   Run `supabase/schema.sql` in the **Supabase SQL Editor** to create `products`, `inventory_transactions`, indexes, RLS policies, and Realtime publications.
-   - For Employee ID logins (e.g., `EMP123`, mapped to `emp123@company.internal`), disable **Confirm email** in **Authentication -> Providers -> Email** in the Supabase Dashboard.
+### 3. Backend & Arduino UNO Q Edge AI Setup
+- On your **Arduino UNO Q** board, start Ollama / `llama.cpp` and run `uno-q/edge_ai_server.py` (see `uno-q/README.md`).
+- Either configure `UNOQ_AI_URL` and `UNOQ_AI_MODEL` in `backend/.env` (from `backend/.env.example`), **or** click the **Settings (⚙)** icon inside the website's **Uno Q AI** chat header to connect & test the board URL directly from the browser.
+- Start the backend server alongside Vite dev (or serve `frontend/dist` in production):
+  ```bash
+  npm run dev:backend
+  ```
 
-4. **Run locally or build**
-   ```bash
-   npm run dev
-   npm run lint
-   npm run build
-   ```
+### 4. Lint & Build
+```bash
+npm run lint
+npm run build
+```
